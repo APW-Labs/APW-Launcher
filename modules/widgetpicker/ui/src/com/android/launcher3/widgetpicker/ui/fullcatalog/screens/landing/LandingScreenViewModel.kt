@@ -43,7 +43,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.parcelize.Parcelize
+import android.os.Parcel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -382,8 +382,24 @@ enum class LandingScreenSubSection {
 }
 
 // Create a state wrapper to hold both IDs together
-@Parcelize
 data class SavedLandingState(
     val personalAppId: WidgetAppId?,
     val workAppId: WidgetAppId?
-) : Parcelable
+) : Parcelable {
+    override fun describeContents(): Int = 0
+
+    override fun writeToParcel(dest: Parcel, flags: Int) {
+        dest.writeParcelable(personalAppId, flags)
+        dest.writeParcelable(workAppId, flags)
+    }
+
+    companion object CREATOR : Parcelable.Creator<SavedLandingState> {
+        override fun createFromParcel(source: Parcel): SavedLandingState =
+            SavedLandingState(
+                personalAppId = source.readParcelable(WidgetAppId::class.java.classLoader),
+                workAppId = source.readParcelable(WidgetAppId::class.java.classLoader),
+            )
+
+        override fun newArray(size: Int): Array<SavedLandingState?> = arrayOfNulls(size)
+    }
+}

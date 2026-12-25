@@ -16,9 +16,9 @@
 
 package com.android.launcher3.widgetpicker.shared.model
 
+import android.os.Parcel
 import android.os.Parcelable
 import android.os.UserHandle
-import kotlinx.parcelize.Parcelize
 
 /**
  * A unique identifier to represent a specific app hosting widgets
@@ -30,6 +30,29 @@ import kotlinx.parcelize.Parcelize
  * @property category a unique identifier representing a custom group that is not an app but is
  *   visually displayed as an app hosting certain types of widgets.
  */
-@Parcelize
 data class WidgetAppId(val packageName: String, val userHandle: UserHandle, val category: Int?) :
-    Parcelable
+    Parcelable {
+    override fun describeContents(): Int = 0
+
+    override fun writeToParcel(dest: Parcel, flags: Int) {
+        dest.writeString(packageName)
+        dest.writeParcelable(userHandle, flags)
+        if (category == null) {
+            dest.writeInt(0)
+        } else {
+            dest.writeInt(1)
+            dest.writeInt(category)
+        }
+    }
+
+    companion object CREATOR : Parcelable.Creator<WidgetAppId> {
+        override fun createFromParcel(source: Parcel): WidgetAppId =
+            WidgetAppId(
+                packageName = source.readString()!!,
+                userHandle = source.readParcelable(UserHandle::class.java.classLoader)!!,
+                category = if (source.readInt() == 0) null else source.readInt(),
+            )
+
+        override fun newArray(size: Int): Array<WidgetAppId?> = arrayOfNulls(size)
+    }
+}
