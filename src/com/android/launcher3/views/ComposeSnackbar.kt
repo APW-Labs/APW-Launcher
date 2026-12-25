@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalRippleThemeConfiguration
-import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -173,7 +172,7 @@ fun SnackbarView(
                         .hoverable(interactionSource = interactionSource),
             ) {
                 CompositionLocalProvider(
-                    LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
+                    LocalRippleThemeConfiguration provides LocalRippleThemeConfiguration.current
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = padding).fillMaxHeight(),

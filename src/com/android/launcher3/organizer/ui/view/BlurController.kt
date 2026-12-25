@@ -60,14 +60,7 @@ class BlurController(private val activity: ComponentActivity) {
         activity.window.setBackgroundDrawable(dimDrawable)
 
         if (BlurUtils.supportsBlursOnWindows()) {
-            with(activity.window) {
-                decorView.post {
-                    decorView.viewRootImpl?.createBackgroundBlurDrawable()?.let { bg ->
-                        blurDrawable = bg
-                        setBackgroundDrawable(LayerDrawable(arrayOf(bg, dimDrawable)))
-                    }
-                }
-            }
+            // Standalone build: View.viewRootImpl.createBackgroundBlurDrawable() is a hidden API
         }
     }
 
