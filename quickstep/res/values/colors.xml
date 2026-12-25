@@ -18,10 +18,10 @@
     <color name="chip_hint_foreground_color">#fff</color>
 
     <color name="all_apps_label_text">#61000000</color>
-    <color name="blur_shade_panel_fg">@androidprv:color/shade_panel_fg</color>
-    <color name="blur_shade_panel_bg">@androidprv:color/shade_panel_bg</color>
+    <color name="blur_shade_panel_fg">#FFFFFFFF</color>
+    <color name="blur_shade_panel_bg">#E6F3F3F7</color>
 
-    <color name="notification_dot_outline_themed">@androidprv:color/system_on_theme_app_dark</color>
+    <color name="notification_dot_outline_themed">#FF1D1B20</color>
 
     <!-- Taskbar -->
     <color name="taskbar_nav_icon_selection_ripple">#E0E0E0</color>

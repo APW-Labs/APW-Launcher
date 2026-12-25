@@ -119,7 +119,7 @@
         android:layout_marginTop="20dp"
         android:paddingVertical="12dp"
         tools:text="@string/taskbar_edu_done"
-        android:textColor="?androidprv:attr/textColorOnAccent"
+        android:textColor="@android:color/white"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/edu_barrier_bottom" />
