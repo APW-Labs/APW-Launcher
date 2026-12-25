@@ -16,20 +16,13 @@
 
 package com.android.launcher3.qsb
 
-import android.app.SearchManager
-import android.app.role.OnRoleHoldersChangedListener
-import android.app.role.RoleManager
-import android.app.role.RoleManager.ROLE_SEARCH_ENGINE
 import android.content.Context
 import android.content.Intent
 import android.database.ContentObserver
-import android.os.Process
-import android.os.UserHandle
 import android.provider.Settings
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.SafeCloseable
-import java.util.function.Consumer
 import javax.inject.Inject
 
 /** An interface around platform APIs for search role, for easier testing and flagging */
@@ -89,48 +82,12 @@ constructor(@ApplicationContext private val context: Context) : SearchRoleApi {
 
 class SearchRoleApiImpl @Inject constructor(@ApplicationContext context: Context) : SearchRoleApi {
 
-    private val roleManager = context.getSystemService(RoleManager::class.java)
-    private val searchManager = context.getSystemService(SearchManager::class.java)
-
-    override fun getRoleHolder(): RoleHolder? =
-        if (roleManager.isRoleAvailable(ROLE_SEARCH_ENGINE) || searchManager.isSearchEngineRoleAvailable())
-            RoleHolder(roleManager.getRoleHolders(ROLE_SEARCH_ENGINE).firstOrNull())
-        else null
+    override fun getRoleHolder(): RoleHolder? = null
 
     override fun registerHolderChangeListener(
         executor: LooperExecutor,
         callback: () -> Unit,
-    ): SafeCloseable {
+    ): SafeCloseable = SafeCloseable {}
 
-        val roleListener = OnRoleHoldersChangedListener { roleName, _ ->
-            if (roleName == ROLE_SEARCH_ENGINE) callback.invoke()
-        }
-        roleManager.addOnRoleHoldersChangedListenerAsUser(
-            executor,
-            roleListener,
-            Process.myUserHandle(),
-        )
-
-        val availabilityListener = Consumer<UserHandle> { _ ->
-            callback.invoke()
-        }
-        searchManager.addOnSearchEngineRoleAvailabilityChangedListenerAsUser(
-            Process.myUserHandle(),
-            executor,
-            availabilityListener,
-        )
-
-        return SafeCloseable {
-            roleManager.removeOnRoleHoldersChangedListenerAsUser(roleListener, Process.myUserHandle())
-            searchManager.removeOnSearchEngineRoleAvailabilityChangedListenerAsUser(
-                Process.myUserHandle(),
-                availabilityListener,
-            )
-        }
-    }
-
-    override fun getRoleConfigIntent(): Intent? =
-        if (roleManager.isRoleAvailable(ROLE_SEARCH_ENGINE))
-            Intent(Settings.ACTION_DEFAULT_SEARCH_ENGINE_SETTINGS)
-        else null
+    override fun getRoleConfigIntent(): Intent? = null
 }

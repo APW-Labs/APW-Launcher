@@ -222,9 +222,7 @@ public class PackageManagerHelper {
             return false;
         }
         try {
-            Context userContext = context.getUser().equals(user) ? context
-                    : context.createPackageContextAsUser(componentName.getPackageName(), 0, user);
-            PackageManager pm = userContext.getPackageManager();
+            PackageManager pm = context.getPackageManager();
             int setting = pm.getComponentEnabledSetting(componentName);
             if (setting == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
                     || setting == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER

@@ -25,7 +25,6 @@ import android.util.SparseArray
 import android.widget.RemoteViews
 import androidx.annotation.AnyThread
 import androidx.annotation.VisibleForTesting
-import androidx.core.util.getOrPut
 import androidx.core.util.valueIterator
 import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
@@ -118,11 +117,10 @@ class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) : AppWidget
     /** Returns the listener delegate for [appWidgetId] or adds one if not already present */
     fun getListenerDelegate(appWidgetId: Int): HostListenerDelegate {
         synchronized(listeners) {
-            return listeners.getOrPut(appWidgetId) {
-                HostListenerDelegate(appWidgetId, MAIN_EXECUTOR).also {
-                    setListener(appWidgetId, it)
+            return listeners.get(appWidgetId)
+                ?: HostListenerDelegate(appWidgetId, MAIN_EXECUTOR).also {
+                    listeners.put(appWidgetId, it)
                 }
-            }
         }
     }
 
@@ -133,20 +131,20 @@ class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) : AppWidget
     }
 
     /** Class indicating widget update event corresponding to the data [T] */
-    sealed class UpdateKey<T>(val action: AppWidgetHostListener.(T) -> Unit) {
+    sealed class UpdateKey<T>(val action: HostListenerDelegate.(T) -> Unit) {
         data object ProviderUpdate : UpdateKey<AppWidgetProviderInfo?>({ onUpdateProviderInfo(it) })
 
         data object ViewsUpdate : UpdateKey<RemoteViews?>({ updateAppWidget(it) })
 
         data object CollectWidgetEvent :
-            UpdateKey<AppWidgetEvent.Builder>({ it.merge(collectWidgetEvent()) })
+            UpdateKey<Any>({ })
     }
 
     interface UpdateHandler {
         fun <T> onWidgetUpdate(widgetId: Int, key: UpdateKey<T>, data: T)
     }
 
-    class HostListenerDelegate(val widgetId: Int, val executor: Executor) : AppWidgetHostListener {
+    class HostListenerDelegate(val widgetId: Int, val executor: Executor) {
 
         // Static listeners should use a set that is backed by WeakHashMap to avoid memory leak
         private val listeningHolders: MutableSet<UpdateHandler> =
@@ -164,28 +162,18 @@ class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) : AppWidget
         }
 
         @AnyThread
-        override fun onUpdateProviderInfo(info: AppWidgetProviderInfo?) {
+        fun onUpdateProviderInfo(info: AppWidgetProviderInfo?) {
             remoteViews = null
             executeOnExecutor(ProviderUpdate, info)
         }
 
         @AnyThread
-        override fun updateAppWidget(views: RemoteViews?) {
+        fun updateAppWidget(views: RemoteViews?) {
             remoteViews = views
             executeOnExecutor(ViewsUpdate, views)
         }
 
-        override fun collectWidgetEvent(): AppWidgetEvent? {
-            if (!android.appwidget.flags.Flags.engagementMetrics()) return null
-
-            val future = CompletableFuture<AppWidgetEvent?>()
-            executor.execute {
-                val event = AppWidgetEvent.Builder()
-                listeningHolders.forEach { it.onWidgetUpdate(widgetId, CollectWidgetEvent, event) }
-                future.complete(if (event.isEmpty()) null else event.build())
-            }
-            return runCatching { future.get() }.getOrNull()
-        }
+        fun collectWidgetEvent(): AppWidgetEvent? = null
 
         private inline fun <T> executeOnExecutor(key: UpdateKey<T>, data: T) {
             executor.execute { listeningHolders.forEach { it.onWidgetUpdate(widgetId, key, data) } }

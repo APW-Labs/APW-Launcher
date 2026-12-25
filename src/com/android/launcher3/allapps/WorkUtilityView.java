@@ -15,9 +15,6 @@
  */
 package com.android.launcher3.allapps;
 
-import static android.app.admin.DevicePolicyResources.Drawables.Source.LAUNCHER_OFF_BUTTON;
-import static android.app.admin.DevicePolicyResources.Drawables.Style.SOLID_COLORED;
-import static android.app.admin.DevicePolicyResources.Drawables.WORK_PROFILE_OFF_ICON;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORK_UTILITY_VIEW_EXPAND_ANIMATION_BEGIN;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORK_UTILITY_VIEW_EXPAND_ANIMATION_END;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORK_UTILITY_VIEW_SHRINK_ANIMATION_BEGIN;
@@ -478,9 +475,9 @@ public class WorkUtilityView extends LinearLayout implements Insettable,
             DevicePolicyManager dpm = mContext.getSystemService(DevicePolicyManager.class);
             if (dpm != null && dpm.getResources() != null) {
                 Drawable icon = dpm.getResources().getDrawable(
-                        WORK_PROFILE_OFF_ICON,
-                        SOLID_COLORED,
-                        LAUNCHER_OFF_BUTTON,
+                        "WORK_PROFILE_OFF_ICON",
+                        "SOLID_COLORED",
+                        "LAUNCHER_OFF_BUTTON",
                         () -> mContext.getDrawable(R.drawable.ic_corp_off));
                 if (icon != null) {
                     mWorkIcon.setImageDrawable(icon);

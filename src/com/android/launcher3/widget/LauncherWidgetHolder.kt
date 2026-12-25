@@ -28,7 +28,6 @@ import android.widget.Toast
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.core.util.forEach
-import androidx.core.util.getOrPut
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.R.string
 import com.android.launcher3.Utilities
@@ -131,8 +130,8 @@ constructor(
     protected fun updateDeferredView() {
         pendingUpdateMap.forEach { widgetId, pendingUpdate ->
             val view = views.get(widgetId) ?: return@forEach
-            pendingUpdate.providerInfo?.let { ProviderUpdate.action.invoke(view, it) }
-            pendingUpdate.remoteViews?.let { ViewsUpdate.action.invoke(view, it) }
+            pendingUpdate.providerInfo?.let { view.setAppWidget(widgetId, it) }
+            pendingUpdate.remoteViews?.let { view.updateAppWidget(it) }
         }
         pendingUpdateMap.clear()
     }
@@ -140,10 +139,15 @@ constructor(
     private fun <T> onWidgetUpdate(widgetId: Int, key: UpdateKey<T>, data: T) {
         if (isListening()) {
             val view = views.get(widgetId) ?: return
-            key.action.invoke(view, data)
+            when (key) {
+                is ProviderUpdate -> view.setAppWidget(widgetId, data as AppWidgetProviderInfo?)
+                is ViewsUpdate -> view.updateAppWidget(data as RemoteViews?)
+                is CollectWidgetEvent -> {}
+            }
             return
         }
-        val pendingUpdate = pendingUpdateMap.getOrPut(widgetId) { PendingUpdate() }
+        val pendingUpdate = pendingUpdateMap.get(widgetId)
+            ?: PendingUpdate().also { pendingUpdateMap.put(widgetId, it) }
         when (key) {
             is ProviderUpdate -> {
                 // For provider change, remove all updates
@@ -296,7 +300,7 @@ constructor(
     /** Stop the host from listening to the widget updates */
     private fun stopListening() {
         widgetHolderExecutor.execute {
-            if (isListening()) widgetHost.setAppWidgetHidden()
+            // Standalone build: AppWidgetHost.setAppWidgetHidden() is a hidden API
             setListeningFlag(false)
         }
     }

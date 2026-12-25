@@ -70,7 +70,7 @@ object QsbAppWidgetHost :
     private fun startUpdateListener(appWidgetId: Int, info: AppWidgetProviderInfo?) {
         val listener = DelegateListener(appWidgetId)
         listener.onUpdateProviderInfo(info)
-        setListener(appWidgetId, listener)
+        // Standalone build: AppWidgetHost.setListener() is a hidden API
     }
 
     /** Executes the [update] for all registered callbacks if [appWidgetId] is currently active */
@@ -95,12 +95,12 @@ object QsbAppWidgetHost :
         }
     }
 
-    private class DelegateListener(val widgetId: Int) : AppWidgetHostListener {
+    private class DelegateListener(val widgetId: Int) {
 
-        override fun onUpdateProviderInfo(info: AppWidgetProviderInfo?) =
+        fun onUpdateProviderInfo(info: AppWidgetProviderInfo?) =
             updateAllCallbacks(widgetId) { providerInfo.dispatchValue(info) }
 
-        override fun updateAppWidget(remoteViews: RemoteViews?) =
+        fun updateAppWidget(remoteViews: RemoteViews?) =
             updateAllCallbacks(widgetId) { views.dispatchValue(remoteViews) }
     }
 

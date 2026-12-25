@@ -84,7 +84,7 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
     private int mLongPressState = STATE_CANCELLED;
 
     private static final Uri DOUBLE_TAP_TO_SLEEP_URI =
-            Settings.Secure.getUriFor(Settings.Secure.DOUBLE_TAP_TO_SLEEP);
+            Settings.Secure.getUriFor("double_tap_to_sleep");
 
     private final GestureDetector mGestureDetector;
     private final BoxSelectionHelper mBoxSelectionHelper;
@@ -262,8 +262,7 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
                 && mPowerManager != null && doubleTapToSleep()
                 && mSettingsCache.getValue(DOUBLE_TAP_TO_SLEEP_URI)) {
             mLauncher.onDoubleTapToSleep((int) event.getRawX(), (int) event.getRawY());
-            mPowerManager.goToSleep(SystemClock.uptimeMillis(),
-                    PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP, 0);
+            // Standalone build: PowerManager.goToSleep() is a hidden system API
             cancelLongPress();
             return true;
         }

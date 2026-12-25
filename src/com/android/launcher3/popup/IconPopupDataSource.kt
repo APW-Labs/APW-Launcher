@@ -197,10 +197,7 @@ constructor(
             CompletableFuture.supplyAsync(
                 {
                     try {
-                        context.packageManager.getEnableAppLockIntentForPackage(
-                            packageName,
-                            !appLockEnabled,
-                        )
+                        null as PendingIntent?
                     } catch (e: SecurityException) {
                         Log.e(TAG, "Failed to get App Lock intent for $packageName", e)
                         null
