@@ -1,0 +1,264 @@
+DeviceProfile:
+	1 dp : 2.0 px
+	isScalableGrid : true
+	inv.numRows : 5
+	inv.numColumns : 6
+	inv.numSearchContainerColumns : 3
+	DeviceProperties : DeviceProperties(
+	    windowX=0,
+	    windowY=0,
+	    rotationHint=0,
+	    widthPx=2560,
+	    heightPx=1600,
+	    availableWidthPx=2560,
+	    availableHeightPx=1496,
+	    aspectRatio=1.6,
+	    isLargeScreen=true,
+	    isPhone=false,
+	    isTwoPanels=false,
+	    isLandscape=true,
+	    insets=Rect(
+	        0,
+	        104 - 0,
+	        0
+	    ),
+	    deviceConfiguration=DeviceConfiguration(
+	        isExternalDisplay=false,
+	        transposeLayoutWithOrientation=false,
+	        isMultiDisplay=false,
+	        isGestureMode=true,
+	        isWorkspaceItemsLabelHidden=false
+	    ),
+	    taskbarConfiguration=TaskbarConfiguration(
+	        isTaskbarPresent=false
+	    )
+	)
+	WorkspaceProfile : WorkspaceProfile(
+	    iconScale=1.0,
+	    iconSizePx=114,
+	    iconTextSizePx=24,
+	    iconDrawablePaddingPx=4,
+	    cellScaleToFit=1.0,
+	    cellWidthPx=344,
+	    cellHeightPx=204,
+	    cellLayoutBorderSpacePx=Point(
+	        32,
+	        24
+	    ),
+	    desiredWorkspaceHorizontalMarginPx=169,
+	    cellYPaddingPx=27,
+	    maxIconTextLineCount=1,
+	    iconCenterVertically=false,
+	    desiredWorkspaceHorizontalMarginOriginalPx=169,
+	    workspaceContentScale=0.97,
+	    workspaceSpringLoadedMinNextPageVisiblePx=96,
+	    maxEmptySpace=0,
+	    workspaceTopPadding=12,
+	    workspaceBottomPadding=66,
+	    workspaceCellPaddingXPx=16,
+	    edgeMarginPx=44,
+	    cellLayoutPaddingPx=Rect(
+	        59,
+	        12 - 59,
+	        59
+	    ),
+	    workspacePadding=Rect(
+	        110,
+	        0 - 110,
+	        311
+	    ),
+	    panelCount=1,
+	    gridVisualizationPaddingX=12,
+	    gridVisualizationPaddingY=12,
+	    workspacePageIndicatorHeight=48,
+	    workspacePageIndicatorOverlapWorkspace=0,
+	    isItemsLabelHidden=false,
+	    iconDrawablePaddingOriginalPx=8,
+	    cellLayoutHeightSpecification=1187,
+	    cellLayoutWidthSpecification=2342,
+	    cellSize=Point(
+	        343,
+	        203
+	    ),
+	    scale=1.0,
+	    extraSpace=0,
+	    flingToDeleteThresholdVelocity=-2000,
+	    widgetPadding=Rect(
+	        0,
+	        0 - 0,
+	        0
+	    )
+	)
+	FolderProfile : FolderProfile(
+	    labelTextSizePx=32,
+	    childIconSizePx=114,
+	    childTextSizePx=24,
+	    maxChildTextLineCount=1,
+	    childDrawablePaddingPx=8,
+	    cellLayoutBorderSpacePx=Point(
+	        32,
+	        16
+	    ),
+	    contentPaddingLeftRight=32,
+	    contentPaddingTop=32,
+	    footerHeightPx=96,
+	    cellWidthPx=132,
+	    cellHeightPx=160,
+	    labelTextScale=1.14,
+	    numRows=3,
+	    numColumns=3,
+	    folderIconSizePx=105,
+	    folderIconOffsetYPx=4
+	)
+	BottomSheetProfile : BottomSheetProfile(
+	    bottomSheetTopPadding=104,
+	    bottomSheetOpenDuration=500,
+	    bottomSheetCloseDuration=500,
+	    bottomSheetWorkspaceScale=0.97,
+	    bottomSheetDepth=0.0
+	)
+	HotseatProfile : HotseatProfile(
+	    areNavButtonsInline=false,
+	    navButtonsLayoutWidthPx=0,
+	    inlineNavButtonsEndSpacingPx=0,
+	    barEndOffset=0,
+	    springLoadedBarTopMarginPx=128,
+	    barEdgePaddingPx=0,
+	    barWorkspaceSpacePx=0,
+	    qsbHeight=126,
+	    qsbShadowHeight=12,
+	    qsbVisualHeight=102,
+	    minIconSpacePx=34,
+	    minQsbWidthPx=480,
+	    maxIconSpacePx=2147483647,
+	    barBottomSpacePx=40,
+	    qsbSpace=48,
+	    cellHeightPx=129,
+	    barSizePx=304,
+	    widthPx=1989,
+	    numShownIcons=6,
+	    columnSpan=6,
+	    qsbWidth=1980,
+	    borderSpace=261,
+	    isQsbInline=false
+	)
+	hotseatLayoutPadding : Rect(
+	    285,
+	    0 - 285,
+	    175
+	)
+	TaskbarProfile : TaskbarProfile(
+	    height=0,
+	    stashedTaskbarHeight=0,
+	    bottomMargin=0,
+	    iconSize=0,
+	    transientTaskbarClaimedSpace=0,
+	    isStartAlignTaskbar=false,
+	    isTransientTaskbar=true,
+	    isTaskbarPresentInApps=true
+	)
+	OverviewProfile : OverviewProfile(
+	    taskMarginPx=0,
+	    taskIconSizePx=0,
+	    taskIconDrawableSizePx=0,
+	    taskIconDrawableSizeGridPx=0,
+	    actionsHeight=0,
+	    actionsTopMarginPx=0,
+	    pageSpacing=0,
+	    rowSpacing=0,
+	    gridSideMargin=0
+	)
+	DropTargetProfile : DropTargetProfile(
+	    barSizePx=144,
+	    barTopMarginPx=0,
+	    barBottomMarginPx=64,
+	    dragPaddingPx=40,
+	    textSizePx=40,
+	    horizontalPaddingPx=48,
+	    verticalPaddingPx=16,
+	    gapPx=64,
+	    buttonWorkspaceEdgeGapPx=64
+	)
+	getCellLayoutSpringLoadShrunkTop() : 312.0px (156.0dp)
+	getCellLayoutSpringLoadShrunkBottom() : 1168.0px (584.0dp)
+	getWorkspaceSpringLoadScale() : 0.7223629px (0.36118144dp)
+	ResponsiveWorkspaceHeightSpec : CalculatedWorkspaceSpec(
+	    availableSpace=1192,
+	    cells=5,
+	    startPaddingPx=12,
+	    endPaddingPx=66,
+	    gutterPx=24,
+	    cellSizePx=204,
+	    aspectRatio=1.6,
+	    WorkspaceSpec.maxAvailableSize=19998
+	)
+	ResponsiveWorkspaceWidthSpec : CalculatedWorkspaceSpec(
+	    availableSpace=2560,
+	    cells=6,
+	    startPaddingPx=169,
+	    endPaddingPx=169,
+	    gutterPx=32,
+	    cellSizePx=344,
+	    aspectRatio=1.6,
+	    WorkspaceSpec.maxAvailableSize=19998
+	)
+	ResponsiveAllAppsHeightSpec : CalculatedAllAppsSpec(
+	    availableSpace=1496,
+	    cells=5,
+	    startPaddingPx=0,
+	    endPaddingPx=0,
+	    gutterPx=24,
+	    cellSizePx=280,
+	    aspectRatio=1.6,
+	    AllAppsSpec.maxAvailableSize=19998
+	)
+	ResponsiveAllAppsWidthSpec : CalculatedAllAppsSpec(
+	    availableSpace=2560,
+	    cells=6,
+	    startPaddingPx=168,
+	    endPaddingPx=168,
+	    gutterPx=32,
+	    cellSizePx=344,
+	    aspectRatio=1.6,
+	    AllAppsSpec.maxAvailableSize=19998
+	)
+	ResponsiveFolderHeightSpec : CalculatedFolderSpec(
+	    availableSpace=1192,
+	    cells=3,
+	    startPaddingPx=32,
+	    endPaddingPx=96,
+	    gutterPx=16,
+	    cellSizePx=160,
+	    aspectRatio=1.6,
+	    FolderSpec.maxAvailableSize=19998
+	)
+	ResponsiveFolderWidthSpec : CalculatedFolderSpec(
+	    availableSpace=2560,
+	    cells=3,
+	    startPaddingPx=32,
+	    endPaddingPx=32,
+	    gutterPx=32,
+	    cellSizePx=132,
+	    aspectRatio=1.6,
+	    FolderSpec.maxAvailableSize=19998
+	)
+	ResponsiveHotseatSpec : CalculatedHotseatSpec(
+	    availableSpace=1600,
+	    hotseatQsbSpace=48,
+	    edgePadding=40,
+	    HotseatSpec.maxAvailableSize=19998
+	)
+	ResponsiveWorkspaceCellSpec : CalculatedCellSpec(
+	    availableSpace=1600,
+	    iconSize=114,
+	    iconTextSize=24,
+	    iconDrawablePadding=8,
+	    CellSpec.maxAvailableSize=19998
+	)
+	ResponsiveAllAppsCellSpec : CalculatedCellSpec(
+	    availableSpace=1496,
+	    iconSize=114,
+	    iconTextSize=24,
+	    iconDrawablePadding=8,
+	    CellSpec.maxAvailableSize=19998
+	)

@@ -1,0 +1,174 @@
+// Copyright (C) 2021 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["Android-Apache-2.0"],
+    default_team: "trendy_team_launcher",
+}
+
+android_library {
+    name: "launcher-aosp-tapl",
+    libs: [
+        "framework-statsd.stubs.module_lib",
+    ],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.test.runner",
+        "androidx.test.rules",
+        "androidx.test.uiautomator_uiautomator",
+        "SystemUISharedLib",
+        "//frameworks/libs/systemui:animationlib",
+        "//frameworks/libs/systemui:contextualeducationlib",
+        "launcher-testing-shared",
+        "com_android_launcher3_flags_lib",
+    ],
+    srcs: [
+        "src_tapl/**/*.java",
+        "src_tapl/**/*.kt",
+    ],
+    resource_dirs: [],
+    manifest: "src_tapl/AndroidManifest.xml",
+    platform_apis: true,
+}
+
+// Source code used for test. Includes all tests + legacy tests + api_wrappers + shared utils
+filegroup {
+    name: "launcher-unit-tests-inproc-src",
+    srcs: [
+        ":launcher3-unit-tests-src",
+        "src_legacy_inproc_e2e/**/*.java",
+        "src_legacy_inproc_e2e/**/*.kt",
+        ":launcher-shared-e2e-oop",
+    ],
+}
+
+filegroup {
+    name: "launcher3-screenshot-tests-src",
+    path: "screenshotTests",
+    srcs: [
+        "screenshotTests/src/**/*.kt",
+        "screenshotTests/src/**/*.java",
+    ],
+}
+
+// Source code used for oop test helpers
+filegroup {
+    name: "launcher-oop-tests-src",
+    srcs: [
+        "src_oop/**/*.java",
+        "src_oop/**/*.kt",
+        ":launcher-shared-e2e-oop",
+    ],
+}
+
+// Combination of tests and utils in the launcher3 package
+filegroup {
+    name: "launcher-shared-e2e-oop",
+    srcs: [
+        "src_shared_e2e_oop/**/*.java",
+        "src_shared_e2e_oop/**/*.kt",
+    ],
+}
+
+// Library with all the dependencies for building quickstep
+android_library {
+    name: "Launcher3TestLib",
+    test_only: true,
+    srcs: [],
+    static_libs: [
+        "flag-junit-base",
+        "launcher-aosp-tapl",
+        "androidx.test.core",
+        "androidx.test.runner",
+        "androidx.test.rules",
+        "androidx.test.ext.junit",
+        "androidx.test.espresso.core",
+        "androidx.test.espresso.contrib",
+        "androidx.test.espresso.intents",
+        "androidx.test.uiautomator_uiautomator",
+        "mockito-kotlin2",
+        "mockito-target-extended-minus-junit4",
+        "mutable-dagger-annotations",
+        "launcher_log_protos_lite",
+        "truth",
+        "kotlinx_coroutines_test",
+        "platform-test-rules",
+        "testables",
+        "com_android_launcher3_flags_lib",
+        "com_android_wm_shell_flags_lib",
+        "com_android_systemui_shared_flags_lib",
+        "android.appwidget.flags-aconfig-java",
+        "platform-parametric-runner-lib",
+        "desktop-test-lib",
+        "kotlin-reflect",
+        "kotlin-test",
+        "systemui-helper",
+        "systemui-tapl",
+        "Launcher3TestResources",
+        "android.security.flags-aconfig-java",
+    ],
+    package_name: "com.android.launcher3.tests",
+    platform_apis: true,
+}
+
+android_library {
+    name: "Launcher3TestResources",
+    resource_dirs: ["res"],
+    asset_dirs: ["assets"],
+    // TODO(b/319712088): re-enable use_resource_processor
+    use_resource_processor: false,
+    manifest: "AndroidManifest-common.xml",
+}
+
+android_test {
+    name: "Launcher3Tests",
+    srcs: [
+        ":launcher-unit-tests-inproc-src",
+    ],
+    static_libs: [
+        "Launcher3TestInprocHelper",
+        "com_android_launcher3_flags_lib",
+        "com_android_systemui_shared_flags_lib",
+    ],
+    libs: [
+        "android.test.base.stubs.system",
+        "android.test.runner.stubs.system",
+        "android.test.mock.stubs.system",
+    ],
+    // Libraries used by mockito inline extended
+    jni_libs: [
+        "libdexmakerjvmtiagent",
+        "libstaticjvmtiagent",
+    ],
+    use_embedded_native_libs: false,
+    compile_multilib: "both",
+    instrumentation_for: "Launcher3QuickStep",
+    manifest: "AndroidManifest.xml",
+    platform_apis: true,
+    data: [":Launcher3QuickStep"],
+    enable_ksp: true,
+    plugins: [
+        "mutable-dagger-compiler",
+        "dagger2-compiler",
+    ],
+    test_suites: ["general-tests"],
+    lint: {
+        baseline_filename: "lint-baseline.xml",
+    },
+    kotlincflags: [
+        "-Xallow-no-source-files",
+        "-Xemit-jvm-type-parameters",
+    ],
+}

@@ -1,0 +1,418 @@
+// Copyright (C) 2018 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+min_launcher3_sdk_version = "current"
+
+// Targets that don't inherit framework aconfig libs (i.e., those that don't set
+// `platform_apis: true`) must manually link them.
+java_defaults {
+    name: "launcher-non-platform-apis-defaults",
+    static_libs: [
+        "android.os.flags-aconfig-java",
+        "android.os.multisensory.flags-aconfig-java",
+        "android.multiuser.flags-aconfig-java",
+        "android.content.pm.flags-aconfig-java",
+        "android.appwidget.flags-aconfig-java",
+        "com.android.window.flags.window-aconfig-java",
+        "android.security.flags-aconfig-java",
+    ],
+}
+
+java_defaults {
+    name: "launcher-lint-defaults",
+    lint: {
+        extra_check_modules: ["Launcher3LintChecker"],
+        baseline_filename: "lint-baseline.xml",
+    },
+}
+
+// Common source files used to build launcher (java and kotlin)
+// All sources are split so they can be reused in many other libraries/apps in other folders
+
+// Main Launcher source, excluding the build config
+filegroup {
+    name: "launcher-src",
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+    ],
+}
+
+java_defaults {
+    name: "launcher-src-flag-deps",
+    static_libs: [
+        "android.appwidget.flags-aconfig-java",
+        "android.content.pm.flags-aconfig-java",
+        "android.companion.flags-aconfig-java",
+        "android.multiuser.flags-aconfig-java",
+        "android.os.multisensory.flags-aconfig-java",
+        "android.security.flags-aconfig-java",
+        "android.service.personalcontext.flags-aconfig-java",
+        "android.view.flags-aconfig-java",
+        "android.view.inputmethod.flags-aconfig-java",
+        "com.android.hardware.input-aconfig-java",
+        "com.android.window.flags.window-aconfig-java",
+    ],
+}
+
+// Source code for quickstep build, on top of launcher-src
+filegroup {
+    name: "launcher-quickstep-src",
+    srcs: [
+        "quickstep/src/**/*.kt",
+        "quickstep/src/**/*.java",
+    ],
+    device_common_srcs: [
+        ":launcher-quickstep-processed-protolog-src",
+    ],
+}
+
+// Source code for quickstep dagger
+filegroup {
+    name: "launcher-quickstep-dagger",
+    srcs: [
+        "quickstep/src_dagger/**/*.java",
+        "quickstep/src_dagger/**/*.kt",
+    ],
+}
+
+// Source code for quickstep build with compose enabled, on top of launcher-src
+filegroup {
+    name: "launcher-quickstep-compose-enabled-src",
+    srcs: [
+        "quickstep/compose/facade/core/*.kt",
+        "quickstep/compose/facade/enabled/*.kt",
+        "quickstep/compose/features/**/*.kt",
+    ],
+}
+
+filegroup {
+    name: "launcher-quickstep-compose-disabled-src",
+    srcs: [
+        "quickstep/compose/facade/core/*.kt",
+        "quickstep/compose/facade/disabled/*.kt",
+    ],
+}
+
+// Proguard files for Launcher3
+filegroup {
+    name: "launcher-proguard-rules",
+    srcs: ["proguard.flags"],
+}
+
+soong_config_bool_variable {
+    name: "release_enable_compose_in_launcher",
+}
+
+java_library_static {
+    name: "launcher_log_protos_lite",
+    srcs: [
+        "protos/*.proto",
+    ],
+    sdk_version: "current",
+    proto: {
+        type: "lite",
+        local_include_dirs: [
+            "protos",
+        ],
+    },
+    static_libs: ["libprotobuf-java-lite"],
+}
+
+java_library {
+    name: "LauncherPluginLib",
+
+    static_libs: ["PluginCoreLib"],
+
+    srcs: ["src_plugins/**/*.java"],
+
+    sdk_version: "current",
+    min_sdk_version: min_launcher3_sdk_version,
+}
+
+// Library with all the dependencies for building Launcher3
+android_library {
+    name: "Launcher3ResLib",
+    defaults: [
+        "launcher-lint-defaults",
+        "launcher-src-flag-deps",
+    ],
+    srcs: select(product_variable("debuggable"), {
+        true: ["src_build_config/debug/**/*.java"],
+        default: ["src_build_config/release/**/*.java"],
+    }),
+    resource_dirs: [
+        "res",
+        "quickstep/res",
+
+    ],
+    libs: [
+        "framework-statsd.stubs.module_lib",
+    ],
+    static_libs: [
+        "dynamiccolors",
+        "LauncherPluginLib",
+        "launcher_log_protos_lite",
+        "androidx-constraintlayout_constraintlayout",
+        "androidx.recyclerview_recyclerview",
+        "androidx.dynamicanimation_dynamicanimation",
+        "androidx.fragment_fragment",
+        "androidx.preference_preference",
+        "androidx.slice_slice-view",
+        "androidx.cardview_cardview",
+        "androidx.window_window",
+        "com.google.android.material_material",
+        "//frameworks/libs/systemui:iconloader_base",
+        "//frameworks/libs/systemui:view_capture",
+        "//frameworks/libs/systemui:animationlib",
+        "//frameworks/libs/systemui:contextualeducationlib",
+        "//frameworks/libs/systemui:mechanics",
+        "//frameworks/libs/systemui:msdl",
+        "SystemUI-statsd",
+        "WindowManager-Shell-shared-AOSP",
+        "launcher-testing-shared",
+        "androidx.lifecycle_lifecycle-common-java8",
+        "androidx.lifecycle_lifecycle-extensions",
+        "androidx.lifecycle_lifecycle-runtime-ktx",
+        "kotlinx_coroutines_android",
+        "kotlinx_coroutines",
+        "com_android_launcher3_flags_lib",
+        "com_android_wm_shell_flags_lib",
+        "dagger2",
+        "jsr330",
+        "com_android_systemui_shared_flags_lib",
+        "launcher-dagger-qualifiers",
+        "launcher-executor-qualifiers",
+        "launcher-executors-module",
+        "mediaprovider_exported_aconfig_flag_lib",
+        "launcher3-composelib-components",
+        "widget_picker_component",
+        "workspace-functions",
+        // Compose dependencies
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.material3_material3",
+        "androidx.compose.ui_ui-tooling-preview",
+        "androidx.compose.ui_ui-tooling",
+        "androidx.navigation_navigation-compose",
+        "lottie",
+        "SystemUISharedLib",
+        "SettingsLibSettingsTheme",
+        "dagger2",
+        "protolog-group",
+        "displaylib",
+        "com.android.window.flags.window-aconfig-java",
+        "uilatencystats_flags_core_java_lib",
+        "com.android.extensions.computercontrol",
+        "personalcontext_ace_client",
+        "personalcontext_ace_common",
+        // Compose dependencies
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-extended",
+        "androidx.compose.ui_ui-tooling-preview",
+        "androidx.compose.ui_ui-tooling",
+        "PlatformComposeCore",
+        "PlatformComposeSceneTransitionLayout",
+        "cuebarlib",
+    ],
+    manifest: "AndroidManifest-common.xml",
+    min_sdk_version: min_launcher3_sdk_version,
+
+    lint: {
+        disabled_checks: ["MissingClass"],
+    },
+    flags_packages: [
+        "com_android_launcher3_flags",
+        "android.security.flags-aconfig",
+        "mediaprovider_flags",
+        "com.android.window.flags.window-aconfig",
+        "uilatencystats_flags",
+    ],
+}
+
+// For code that is only to be compiled in Launcher3.
+// @TODO(b/501176198)
+filegroup {
+    name: "launcher-dagger-overridable",
+    srcs: ["dagger_overridable/**/*.kt"],
+}
+
+// Library with all the source code and dependencies for building Launcher Go
+android_library {
+    name: "Launcher3GoLib",
+    defaults: [
+        "launcher-lint-defaults",
+    ],
+    srcs: [
+        ":launcher-src",
+        ":launcher-quickstep-src",
+        ":launcher-quickstep-dagger",
+        ":launcher-dagger-overridable",
+        "go/quickstep/src/**/*.java",
+        "go/quickstep/src/**/*.kt",
+    ],
+    resource_dirs: [
+        "go/quickstep/res",
+    ],
+    // Note the ordering here is important when it comes to resource
+    // overriding. We want the most specific resource overrides defined
+    // in Launcher3ResLib to take precendece, so it should be the final
+    // dependency. See b/205278434 for how this can go wrong.
+    static_libs: [
+        "Launcher3ResLib",
+        "androidx.room_room-runtime",
+        // Compose dep
+        "androidx.compose.runtime_runtime",
+    ],
+    enable_ksp: true,
+    plugins: [
+        "androidx.room_room-compiler-plugin",
+        "dagger2-compiler",
+    ],
+    manifest: "go/AndroidManifest.xml",
+    min_sdk_version: "current",
+    // TODO(b/319712088): re-enable use_resource_processor
+    use_resource_processor: false,
+    kotlincflags: [
+        "-Xjvm-default=all",
+    ],
+
+}
+
+// Library with all the source code and dependencies for building Quickstep
+android_library {
+    name: "Launcher3QuickStepLib",
+    defaults: [
+        "launcher-lint-defaults",
+    ],
+    srcs: [
+        ":launcher-src",
+        ":launcher-quickstep-src",
+        ":launcher-quickstep-dagger",
+        ":launcher-dagger-overridable",
+    ],
+    resource_dirs: [],
+    libs: [
+        "framework-statsd.stubs.module_lib",
+    ],
+    // Note the ordering here is important when it comes to resource
+    // overriding. We want the most specific resource overrides defined
+    // in Launcher3ResLib to take precendece, so it should be the final
+    // dependency. See b/208647810 for how this can go wrong.
+    static_libs: [
+        "SystemUI-statsd",
+        "Launcher3ResLib",
+        "launcher-quickstep_protolog-groups",
+        // Compose dep
+        "androidx.compose.runtime_runtime",
+        "androidx.slice_slice-core",
+        "kotlinx_atomicfu",
+    ],
+    manifest: "AndroidManifest-common.xml",
+    platform_apis: true,
+    enable_ksp: true,
+    plugins: ["dagger2-compiler"],
+    min_sdk_version: "current",
+    // TODO(b/319712088): re-enable use_resource_processor
+    use_resource_processor: false,
+    kotlincflags: [
+        "-Xjvm-default=all",
+    ],
+}
+
+// Build rule for Quickstep app.
+android_app {
+    name: "Launcher3QuickStep",
+    defaults: ["launcher-lint-defaults"],
+    static_libs: ["Launcher3QuickStepLib"],
+    optimize: {
+        proguard_flags_files: [":launcher-proguard-rules"],
+        enabled: true,
+        shrink_resources: true,
+        ignore_warnings: false,
+    },
+
+    platform_apis: true,
+    min_sdk_version: "current",
+    target_sdk_version: "current",
+
+    privileged: true,
+    system_ext_specific: true,
+    overrides: [
+        "Home",
+        "Launcher2",
+        "Launcher3",
+    ],
+    required: [
+        "privapp_whitelist_com.android.launcher3",
+        "launcher.quickstep.protolog.pb",
+    ],
+
+    resource_dirs: [],
+    manifest: "AndroidManifest.xml",
+    jacoco: {
+        include_filter: ["com.android.launcher3.*"],
+    },
+}
+
+phony {
+    name: "Launcher3",
+    required: ["Launcher3QuickStep"],
+}
+
+// Build rule for Launcher3 Go app with quickstep for Android Go devices.
+// Note that the following two rules are exactly same, and should
+// eventually be merged into a single target
+android_app {
+    name: "Launcher3Go",
+    defaults: ["launcher-lint-defaults"],
+    static_libs: ["Launcher3GoLib"],
+    resource_dirs: [],
+
+    platform_apis: true,
+    min_sdk_version: "current",
+    target_sdk_version: "current",
+
+    optimize: {
+        proguard_flags_files: ["proguard.flags"],
+        enabled: true,
+        shrink_resources: true,
+        ignore_warnings: false,
+    },
+
+    privileged: true,
+    system_ext_specific: true,
+    overrides: [
+        "Home",
+        "Launcher2",
+        "Launcher3",
+        "Launcher3QuickStep",
+    ],
+    required: ["privapp_whitelist_com.android.launcher3"],
+
+    manifest: "go/AndroidManifest.xml",
+    jacoco: {
+        include_filter: ["com.android.launcher3.*"],
+    },
+}
+
+phony {
+    name: "Launcher3QuickStepGo",
+    required: ["Launcher3Go"],
+}
