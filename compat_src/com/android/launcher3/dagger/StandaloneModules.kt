@@ -2,7 +2,9 @@ package com.android.launcher3.dagger
 
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
+import android.view.Display
 import com.android.launcher3.AbstractFloatingViewHelper
 import com.android.launcher3.DeviceProfile
 import com.android.launcher3.Launcher
@@ -50,7 +52,11 @@ object ActivityContextModule {
     @ActivityContextSingleton
     @DisplayId
     fun provideDisplayId(activityContext: ActivityContext): Int =
-        activityContext.asContext().display?.displayId ?: 0
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            activityContext.asContext().display?.displayId ?: Display.DEFAULT_DISPLAY
+        } else {
+            Display.DEFAULT_DISPLAY
+        }
 
     @Provides
     fun provideDeviceProfile(context: ActivityContext): DeviceProfile = context.deviceProfile

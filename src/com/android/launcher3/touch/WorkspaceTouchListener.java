@@ -44,7 +44,6 @@ import android.view.View;
 import android.view.View.OnTouchListener;
 import android.view.ViewConfiguration;
 
-import com.android.internal.R;
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
@@ -104,11 +103,9 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
                 : null;
         mSettingsCache = SettingsCache.INSTANCE.get(workspace.getContext());
         mPowerManager = workspace.getContext().getSystemService(PowerManager.class);
-        mSupportDoubleTapSleep = workspace.getContext().getResources().getBoolean(
-                R.bool.config_supportDoubleTapSleep);
-        if (mSupportDoubleTapSleep) {
-            mSettingsCache.getListenableRef(DOUBLE_TAP_TO_SLEEP_URI);
-        }
+        // Standalone build: com.android.internal.R.bool.config_supportDoubleTapSleep and
+        // PowerManager.goToSleep() are hidden platform APIs.
+        mSupportDoubleTapSleep = false;
     }
 
     @Override

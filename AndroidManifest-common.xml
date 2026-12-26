@@ -265,48 +265,24 @@
             </intent-filter>
         </activity>
 
-        <service android:name="com.android.quickstep.TouchInteractionService"
-             android:permission="android.permission.STATUS_BAR_SERVICE"
-             android:directBootAware="true"
-             android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.QUICKSTEP_SERVICE"/>
-            </intent-filter>
-        </service>
+        <!-- Quickstep-only components omitted in standalone build:
+             TouchInteractionService, CueBarInsightRendererService, RecentsActivity,
+             LauncherSearchIndexablesProvider, ProxyActivityStarter,
+             GestureSandboxActivity, AllSetActivity, QuickstepWidgetPickerActivity,
+             and AppWidgetPickerActivityAlias. -->
 
-        <service
-            android:name="com.android.launcher3.taskbar.CueBarInsightRendererService"
-            android:exported="true"
-            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
+        <activity android:name="com.android.launcher3.widgetpicker.WidgetPickerActivity"
+            android:theme="@style/WidgetPickerActivityTheme"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
+            android:launchMode="singleTop"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize">
             <intent-filter>
-                <action android:name="android.service.personalcontext.renderer.InsightRendererService" />
+                <action android:name="android.intent.action.PICK" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </service>
-
-        <activity android:name="com.android.quickstep.RecentsActivity"
-             android:excludeFromRecents="true"
-             android:launchMode="singleTask"
-             android:clearTaskOnLaunch="true"
-             android:stateNotNeeded="true"
-             android:theme="@style/LauncherTheme"
-             android:screenOrientation="behind"
-             android:configChanges="keyboard|keyboardHidden|mcc|mnc|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-             android:resizeableActivity="true"
-             android:resumeWhilePausing="true"
-             android:enableOnBackInvokedCallback="false"
-             android:taskAffinity=""/>
-
-        <!-- Content provider to settings search. The autority should be same as the packageName -->
-        <provider android:name="com.android.quickstep.LauncherSearchIndexablesProvider"
-             android:authorities="${applicationId}"
-             android:grantUriPermissions="true"
-             android:multiprocess="true"
-             android:permission="android.permission.READ_SEARCH_INDEXABLES"
-             android:exported="true">
-            <intent-filter>
-                <action android:name="android.content.action.SEARCH_INDEXABLES_PROVIDER"/>
-            </intent-filter>
-        </provider>
+        </activity>
 
         <!-- FileProvider used for sharing images. -->
         <provider android:name="androidx.core.content.FileProvider"
@@ -317,76 +293,7 @@
                  android:resource="@xml/overview_file_provider_paths"/>
         </provider>
 
-        <activity android:name="com.android.launcher3.proxy.ProxyActivityStarter"
-            android:theme="@style/ProxyActivityStarterTheme"
-            android:launchMode="singleTask"
-            android:clearTaskOnLaunch="true"
-            android:exported="false"
-            />
-
-        <activity android:name="com.android.quickstep.interaction.GestureSandboxActivity"
-            android:autoRemoveFromRecents="true"
-            android:excludeFromRecents="true"
-            android:theme="@style/GestureTutorialActivity"
-            android:label="@string/gesture_tutorial_title"
-            android:exported="true"
-            android:configChanges="orientation">
-            <intent-filter>
-                <action android:name="com.android.quickstep.action.GESTURE_SANDBOX"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-            </intent-filter>
-        </activity>
-
-        <!--
-        Activity following gesture nav onboarding.
-        It's protected by android.permission.REBOOT to ensure that only system apps can start it
-        (setup wizard already has this permission)
-        -->
-        <activity android:name="com.android.quickstep.interaction.AllSetActivity"
-            android:autoRemoveFromRecents="true"
-            android:excludeFromRecents="true"
-            android:permission="android.permission.REBOOT"
-            android:theme="@style/AllSetTheme"
-            android:enableOnBackInvokedCallback="false"
-            android:label="@string/allset_title"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.android.quickstep.action.GESTURE_ONBOARDING_ALL_SET"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-            </intent-filter>
-        </activity>
-
-        <activity android:name="com.android.launcher3.QuickstepWidgetPickerActivity"
-            android:theme="@style/WidgetPickerActivityTheme"
-            android:excludeFromRecents="true"
-            android:autoRemoveFromRecents="true"
-            android:launchMode="singleTop"
-            android:exported="true"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
-            android:permission="${applicationId}.permission.START_WIDGET_PICKER_ACTIVITY">
-            <intent-filter>
-                <action android:name="android.intent.action.PICK" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <!--
-            The priority of this intent filter is set to 2 to ensure that the intent is handled by
-            the QuickstepLauncher instead of the default WidgetPickerActivity. more is the number,
-            the higher the priority.
-        -->
-        <activity-alias android:name="com.android.launcher3.AppWidgetPickerActivityAlias"
-            android:targetActivity="com.android.launcher3.QuickstepWidgetPickerActivity"
-            android:exported="true"
-            android:permission="${applicationId}.permission.START_WIDGET_PICKER_ACTIVITY"
-            android:featureFlag="com.android.launcher3.redirect_appwidget_pick_intent_to_quickstep_launcher">
-            <intent-filter android:priority="2">
-                <action android:name="android.appwidget.action.APPWIDGET_PICK" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity android:name="com.android.launcher3.QuickstepAddItemActivity"
+        <activity android:name="com.android.launcher3.dragndrop.AddItemActivity"
             android:theme="@style/AddItemActivityTheme"
             android:excludeFromRecents="true"
             android:autoRemoveFromRecents="true"
