@@ -18,6 +18,7 @@ package com.android.launcher3.widget
 
 import android.appwidget.AppWidgetEvent
 import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
@@ -95,12 +96,31 @@ class ListenableAppWidgetHost(private val ctx: Context, hostId: Int) : AppWidget
         }
     }
 
+    override fun onCreateView(
+        context: Context,
+        appWidgetId: Int,
+        appWidget: AppWidgetProviderInfo?,
+    ): AppWidgetHostView = NativeHostView(context, getListenerDelegate(appWidgetId))
+
+    internal fun isNativeHostView(view: AppWidgetHostView?): Boolean = view is NativeHostView
+
     override fun onProviderChanged(appWidgetId: Int, appWidget: AppWidgetProviderInfo) {
         val info = LauncherAppWidgetProviderInfo.fromProviderInfo(ctx, appWidget)
         super.onProviderChanged(appWidgetId, info)
         // The super method updates the dimensions of the providerInfo. Update the
         // launcher spans accordingly.
         info.initSpans(ctx, InvariantDeviceProfile.INSTANCE.get(ctx))
+        getListenerDelegate(appWidgetId).onUpdateProviderInfo(info)
+    }
+
+    private class NativeHostView(
+        context: Context,
+        private val delegate: HostListenerDelegate,
+    ) : LauncherAppWidgetHostView(context) {
+        override fun updateAppWidget(remoteViews: RemoteViews?) {
+            super.updateAppWidget(remoteViews)
+            delegate.updateAppWidget(remoteViews)
+        }
     }
 
     /** Listener for getting notifications on provider changes. */

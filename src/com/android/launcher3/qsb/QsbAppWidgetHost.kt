@@ -18,8 +18,11 @@ package com.android.launcher3.qsb
 
 import android.app.ActivityThread
 import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
+import android.content.Context
+import android.util.Log
 import android.widget.RemoteViews
 import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
 import com.android.launcher3.util.MutableListenableRef
@@ -30,9 +33,13 @@ import java.util.concurrent.CopyOnWriteArraySet
 // Any fixed integer as long as it doesn't conflict with other widget hosts
 const val QSB_HOST_ID = 1025
 
+private val qsbHostContext: Context by lazy {
+    LooperContext(ActivityThread.currentApplication(), OSE_LOOPER)
+}
+
 /** AppWidgetHost used for QSB, defined as a process level constant */
-object QsbAppWidgetHost :
-    AppWidgetHost(LooperContext(ActivityThread.currentApplication(), OSE_LOOPER), QSB_HOST_ID) {
+object QsbAppWidgetHost : AppWidgetHost(qsbHostContext, QSB_HOST_ID) {
+    private const val TAG = "QsbAppWidgetHost"
 
     private val currentState = MutableState()
     private val callbacks = CopyOnWriteArraySet<MutableState>().apply { add(currentState) }
@@ -70,7 +77,24 @@ object QsbAppWidgetHost :
     private fun startUpdateListener(appWidgetId: Int, info: AppWidgetProviderInfo?) {
         val listener = DelegateListener(appWidgetId)
         listener.onUpdateProviderInfo(info)
-        // Standalone build: AppWidgetHost.setListener() is a hidden API
+        try {
+            // Use public AppWidgetHost.createView() with a relay view so QSB RemoteViews updates
+            // arrive on non-system builds without the hidden AppWidgetHost.setListener() API.
+            createView(qsbHostContext, appWidgetId, info)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to attach QSB widget relay for id=$appWidgetId", e)
+        }
+    }
+
+    override fun onCreateView(
+        context: Context,
+        appWidgetId: Int,
+        appWidget: AppWidgetProviderInfo?,
+    ): AppWidgetHostView = RelayHostView(context, appWidgetId)
+
+    override fun onProviderChanged(appWidgetId: Int, appWidget: AppWidgetProviderInfo) {
+        super.onProviderChanged(appWidgetId, appWidget)
+        updateAllCallbacks(appWidgetId) { providerInfo.dispatchValue(appWidget) }
     }
 
     /** Executes the [update] for all registered callbacks if [appWidgetId] is currently active */
@@ -92,6 +116,13 @@ object QsbAppWidgetHost :
             return currentWidgets.last()
         } else {
             return INVALID_APPWIDGET_ID
+        }
+    }
+
+    private class RelayHostView(context: Context, private val widgetId: Int) :
+        AppWidgetHostView(context) {
+        override fun updateAppWidget(remoteViews: RemoteViews?) {
+            updateAllCallbacks(widgetId) { views.dispatchValue(remoteViews) }
         }
     }
 

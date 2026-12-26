@@ -65,7 +65,13 @@ open class WidgetPickerActivity :
         val appPackageName = intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)
 
         if (appPackageName != null) {
-            val userHandle = intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle::class.java)
+            val userHandle =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_USER)
+                }
 
             userHandle?.let {
                 component.widgetPickerComposeWrapper.showWidgetsFor(
@@ -102,10 +108,12 @@ open class WidgetPickerActivity :
             }
 
     override fun registerBackDispatcher() {
-        onBackInvokedDispatcher.registerOnBackInvokedCallback(
-            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-            this,
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                this,
+            )
+        }
     }
 
     override fun onBackInvoked() {

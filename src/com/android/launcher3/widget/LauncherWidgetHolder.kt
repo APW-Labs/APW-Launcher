@@ -137,8 +137,13 @@ constructor(
     }
 
     private fun <T> onWidgetUpdate(widgetId: Int, key: UpdateKey<T>, data: T) {
+        val existingView = views.get(widgetId)
+        if (widgetHost.isNativeHostView(existingView)) {
+            // Native AppWidgetHost already updates NativeHostView directly; avoid re-entrancy.
+            return
+        }
         if (isListening()) {
-            val view = views.get(widgetId) ?: return
+            val view = existingView ?: return
             when (key) {
                 is ProviderUpdate -> view.setAppWidget(widgetId, data as AppWidgetProviderInfo?)
                 is ViewsUpdate -> view.updateAppWidget(data as RemoteViews?)
@@ -384,7 +389,9 @@ constructor(
     ): LauncherAppWidgetHostView {
         val views =
             widgetHost.getListenerDelegate(view.getAppWidgetId()).addUpdateHandler(updateHandler)
-        view.updateAppWidget(views)
+        if (views != null || !widgetHost.isNativeHostView(view)) {
+            view.updateAppWidget(views)
+        }
         return view
     }
 
@@ -392,11 +399,11 @@ constructor(
         appWidgetId: Int,
         appWidget: LauncherAppWidgetProviderInfo,
     ): LauncherAppWidgetHostView {
-        val widgetView = viewFactory.createView(context)
-        widgetView.setAppWidget(appWidgetId, appWidget)
-        widgetView.updateAppWidget(
-            widgetHost.getListenerDelegate(appWidgetId).addUpdateHandler(updateHandler)
-        )
+        // Use public AppWidgetHost.createView() so updates are delivered natively without
+        // relying on the hidden AppWidgetHost.setListener() API.
+        val widgetView =
+            widgetHost.createView(context, appWidgetId, appWidget) as LauncherAppWidgetHostView
+        widgetHost.getListenerDelegate(appWidgetId).addUpdateHandler(updateHandler)
         return widgetView
     }
 
