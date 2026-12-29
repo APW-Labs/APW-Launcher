@@ -18,11 +18,25 @@ package com.android.launcher3.popup
 
 import android.animation.AnimatorSet
 import android.content.Context
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Rect
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Trace
+import android.transition.Fade
+import android.transition.TransitionManager
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.annotation.CallSuper
 import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.platform.ComposeView
@@ -89,6 +103,9 @@ open class PopupContainer<T : ActivityContext>(
     private val animationProxyView by lazy { View(context).apply { visibility = INVISIBLE } }
 
     private var fixedDragLayerPos: Rect? = null
+    private var suppressArrow = false
+
+    override fun shouldAddArrow(): Boolean = if (suppressArrow) false else super.shouldAddArrow()
 
     /** Handles a deep shortcut click event. */
     private fun onDeepShortcutClick(item: WorkspaceItemInfo, iconBounds: Rect) {
@@ -130,27 +147,316 @@ open class PopupContainer<T : ActivityContext>(
             showPopupData(systemShortcuts)
         } else {
             systemShortcutsCount = systemShortcuts.size
-            systemShortcutContainer = inflateAndAdd(R.layout.system_shortcut_rows_container, this)
-            systemShortcuts.forEach { systemShortcut ->
-                val view: DeepShortcutView =
-                    inflateAndAdd(R.layout.system_shortcut, systemShortcutContainer)
+            val container = inflateAndAdd<ViewGroup>(R.layout.system_shortcut_rows_container, this)
+            systemShortcutContainer = container
 
-                view.iconView.setBackgroundResource(systemShortcut.iconResId)
-                view.bubbleText.text = systemShortcut.label.getText(context)
+            // Exact Pixel / Android 17 QPR2 M3 Expressive grouped menu:
+            // - Wide floating cards spanning screen width minus 32dp (max 380dp)
+            // - Transparent outer container so the live wallpaper shows in the 4dp gaps
+            // - Pure OLED black cards in dark mode / pure white cards in light mode
+            // - First card unites the real recent wallpaper carousel + "Wallpaper and style"
+            val density = context.resources.displayMetrics.density
+            val screenWidthPx = context.resources.displayMetrics.widthPixels
+            val cardWidthPx =
+                minOf(screenWidthPx - (88f * density).toInt(), (288f * density).toInt())
+                    .coerceAtLeast((220f * density).toInt())
+            val outerRadius = 22f * density
+            val innerRadius = 6f * density
+            val itemGapPx = (2f * density).toInt()
+            val rowHeightPx = (52f * density).toInt()
 
-                view.tag = systemShortcut
-                view.setOnClickListener {
-                    if (systemShortcut.eventId != IGNORE) {
-                        activityContext.statsLogManager
-                            .logger()
-                            .withItemInfo(itemInfo)
-                            .log(systemShortcut.eventId)
+            val isNightMode =
+                (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                    Configuration.UI_MODE_NIGHT_YES
+            val cardColor = if (isNightMode) Color.BLACK else Color.WHITE
+            val textColor = if (isNightMode) Color.WHITE else Color.rgb(28, 27, 31)
+            val rippleColor =
+                if (isNightMode) Color.argb(46, 255, 255, 255) else Color.argb(28, 0, 0, 0)
+
+            // Transparent container: NO dark outer box behind the cards!
+            container.background = null
+            container.tag = null
+            container.setPadding(0, 0, 0, 0)
+            container.clipToPadding = false
+            container.clipChildren = false
+            container.elevation = 0f
+            suppressArrow = true
+            mArrow.visibility = GONE
+
+            val wallpaperShortcut =
+                systemShortcuts.firstOrNull { it.iconResId == R.drawable.ic_palette }
+
+            systemShortcuts.forEachIndexed { index, systemShortcut ->
+                val isFirst = index == 0
+                val isLast = index == systemShortcuts.lastIndex
+                val topR = if (isFirst) outerRadius else innerRadius
+                val botR = if (isLast) outerRadius else innerRadius
+                val radii = floatArrayOf(topR, topR, topR, topR, botR, botR, botR, botR)
+
+                if (isFirst && wallpaperShortcut != null && systemShortcut === wallpaperShortcut) {
+                    // Card 1: unified container holding optional REAL recent wallpaper thumbnails
+                    // directly above the "Wallpaper and style" row (zero gap inside Card 1).
+                    val headerCard =
+                        LinearLayout(context).apply {
+                            orientation = LinearLayout.VERTICAL
+                            layoutParams =
+                                LinearLayout.LayoutParams(
+                                        cardWidthPx,
+                                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    )
+                                    .apply { bottomMargin = if (isLast) 0 else itemGapPx }
+                            background =
+                                GradientDrawable().apply {
+                                    shape = GradientDrawable.RECTANGLE
+                                    cornerRadii = radii
+                                    setColor(cardColor)
+                                }
+                            elevation = 8f * density
+                        }
+
+                    val thumbnailSlot =
+                        FrameLayout(context).apply {
+                            layoutParams =
+                                LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                )
+                            visibility = GONE
+                        }
+                    headerCard.addView(thumbnailSlot)
+
+                    val rowView =
+                        inflateShortcutRow(
+                            systemShortcut = systemShortcut,
+                            activityContext = activityContext,
+                            itemView = itemView,
+                            parent = headerCard,
+                            widthPx = ViewGroup.LayoutParams.MATCH_PARENT,
+                            heightPx = rowHeightPx,
+                            topR = 0f,
+                            botR = botR,
+                            cardColor = Color.TRANSPARENT,
+                            rippleColor = rippleColor,
+                            textColor = textColor,
+                            bottomMarginPx = 0,
+                            elevationPx = 0f,
+                        )
+                    headerCard.addView(rowView)
+                    container.addView(headerCard)
+
+                    // Populate ONLY with real recent wallpaper bitmaps (never fake color boxes).
+                    RecentWallpapersLoader.loadAsync(context) { items ->
+                        if (!isAttachedToWindow || items.isEmpty()) return@loadAsync
+                        val strip =
+                            buildRealWallpaperStrip(
+                                items = items,
+                                wallpaperShortcut = wallpaperShortcut,
+                                activityContext = activityContext,
+                                itemView = itemView,
+                                density = density,
+                                isNightMode = isNightMode,
+                            )
+                        thumbnailSlot.removeAllViews()
+                        thumbnailSlot.addView(strip)
+                        TransitionManager.beginDelayedTransition(headerCard, Fade())
+                        thumbnailSlot.visibility = VISIBLE
+                        // Re-center popup after height grows.
+                        post { centerHorizontallyInDragLayer() }
                     }
-                    systemShortcut.popupAction.invoke(activityContext, itemInfo, itemView)
+                } else {
+                    val view =
+                        inflateShortcutRow(
+                            systemShortcut = systemShortcut,
+                            activityContext = activityContext,
+                            itemView = itemView,
+                            parent = container,
+                            widthPx = cardWidthPx,
+                            heightPx = rowHeightPx,
+                            topR = topR,
+                            botR = botR,
+                            cardColor = cardColor,
+                            rippleColor = rippleColor,
+                            textColor = textColor,
+                            bottomMarginPx = if (isLast) 0 else itemGapPx,
+                            elevationPx = 8f * density,
+                        )
+                    container.addView(view)
                 }
             }
             show()
+            post { centerHorizontallyInDragLayer() }
         }
+    }
+
+    private fun inflateShortcutRow(
+        systemShortcut: PopupData,
+        activityContext: ActivityContext,
+        itemView: View,
+        parent: ViewGroup,
+        widthPx: Int,
+        heightPx: Int,
+        topR: Float,
+        botR: Float,
+        cardColor: Int,
+        rippleColor: Int,
+        textColor: Int,
+        bottomMarginPx: Int,
+        elevationPx: Float,
+    ): DeepShortcutView {
+        val view =
+            mInflater.inflate(R.layout.system_shortcut, parent, false) as DeepShortcutView
+        val radii = floatArrayOf(topR, topR, topR, topR, botR, botR, botR, botR)
+        val cardBg =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadii = radii
+                setColor(cardColor)
+            }
+        val mask =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadii = radii
+                setColor(Color.WHITE)
+            }
+        view.background = RippleDrawable(ColorStateList.valueOf(rippleColor), cardBg, mask)
+        view.elevation = elevationPx
+        view.minimumHeight = heightPx
+        view.layoutParams =
+            LinearLayout.LayoutParams(widthPx, heightPx).apply { bottomMargin = bottomMarginPx }
+
+        val iconResId =
+            when (systemShortcut.iconResId) {
+                R.drawable.ic_palette -> R.drawable.ic_popup_palette_outlined
+                R.drawable.ic_widget -> R.drawable.ic_popup_widgets_outlined
+                R.drawable.ic_apps -> R.drawable.ic_popup_apps_outlined
+                R.drawable.ic_setting -> R.drawable.ic_popup_settings_outlined
+                else -> systemShortcut.iconResId
+            }
+        view.iconView.setBackgroundResource(iconResId)
+        view.iconView.backgroundTintList = ColorStateList.valueOf(textColor)
+        view.bubbleText.text = systemShortcut.label.getText(context)
+        view.bubbleText.setTextColor(textColor)
+        view.bubbleText.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        view.bubbleText.textSize = 15f
+        view.bubbleText.letterSpacing = 0.01f
+        view.bubbleText.background = null
+
+        view.tag = systemShortcut
+        view.setOnClickListener {
+            if (systemShortcut.eventId != IGNORE) {
+                activityContext.statsLogManager
+                    .logger()
+                    .withItemInfo(itemInfo)
+                    .log(systemShortcut.eventId)
+            }
+            systemShortcut.popupAction.invoke(activityContext, itemInfo, itemView)
+        }
+        return view
+    }
+
+    private fun buildRealWallpaperStrip(
+        items: List<RecentWallpapersLoader.RecentWallpaperItem>,
+        wallpaperShortcut: PopupData,
+        activityContext: ActivityContext,
+        itemView: View,
+        density: Float,
+        isNightMode: Boolean,
+    ): View {
+        val pad = (12f * density).toInt()
+        val tileGap = (8f * density).toInt()
+        val rowHeight = (132f * density).toInt()
+        val badgeSize = (32f * density).toInt()
+
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(pad, pad, pad, (4f * density).toInt())
+            layoutParams =
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    rowHeight + pad + (4f * density).toInt(),
+                )
+
+            items.take(4).forEachIndexed { idx, item ->
+                val isActive = item.isActive
+                val cornerRadius = if (isActive) 16f * density else 12f * density
+                val tile =
+                    FrameLayout(context).apply {
+                        val weight = if (isActive) 1.85f else 1f
+                        layoutParams =
+                            LinearLayout.LayoutParams(
+                                    0,
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    weight,
+                                )
+                                .apply { if (idx < items.lastIndex && idx < 3) marginEnd = tileGap }
+                        outlineProvider =
+                            object : ViewOutlineProvider() {
+                                override fun getOutline(v: View, outline: Outline) {
+                                    outline.setRoundRect(0, 0, v.width, v.height, cornerRadius)
+                                }
+                            }
+                        clipToOutline = true
+                        setOnClickListener {
+                            val applied =
+                                !isActive &&
+                                    RecentWallpapersLoader.tryApplyRecentWallpaper(context, item)
+                            if (applied) {
+                                close(true)
+                            } else {
+                                wallpaperShortcut.popupAction.invoke(
+                                    activityContext,
+                                    itemInfo,
+                                    itemView,
+                                )
+                            }
+                        }
+                    }
+
+                val imageView =
+                    ImageView(context).apply {
+                        layoutParams =
+                            FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            )
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setImageBitmap(item.bitmap)
+                    }
+                tile.addView(imageView)
+
+                if (isActive) {
+                    val badge =
+                        ImageView(context).apply {
+                            setImageResource(R.drawable.ic_qsb_check)
+                            imageTintList =
+                                ColorStateList.valueOf(
+                                    if (isNightMode) Color.rgb(28, 27, 31) else Color.WHITE
+                                )
+                            val iconPad = (7f * density).toInt()
+                            setPadding(iconPad, iconPad, iconPad, iconPad)
+                            background =
+                                GradientDrawable().apply {
+                                    shape = GradientDrawable.OVAL
+                                    setColor(
+                                        if (isNightMode) Color.argb(220, 232, 234, 246)
+                                        else Color.argb(220, 28, 27, 31)
+                                    )
+                                }
+                            layoutParams =
+                                FrameLayout.LayoutParams(badgeSize, badgeSize, Gravity.CENTER)
+                        }
+                    tile.addView(badge)
+                }
+                addView(tile)
+            }
+        }
+    }
+
+    private fun centerHorizontallyInDragLayer() {
+        val parent = parent as? ViewGroup ?: return
+        if (width <= 0 || parent.width <= 0) return
+        val targetX = ((parent.width - width) / 2f).coerceAtLeast(0f)
+        x = targetX
     }
 
     fun showPopupData(systemShortcuts: List<PopupData>, deepShortcutCount: Int = 0) {
