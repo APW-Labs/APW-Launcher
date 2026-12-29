@@ -156,10 +156,7 @@ open class PopupContainer<T : ActivityContext>(
             // - Pure OLED black cards in dark mode / pure white cards in light mode
             // - First card unites the real recent wallpaper carousel + "Wallpaper and style"
             val density = context.resources.displayMetrics.density
-            val screenWidthPx = context.resources.displayMetrics.widthPixels
-            val cardWidthPx =
-                minOf(screenWidthPx - (88f * density).toInt(), (288f * density).toInt())
-                    .coerceAtLeast((220f * density).toInt())
+            val cardWidthPx = resources.getDimensionPixelSize(R.dimen.bg_popup_item_width)
             val outerRadius = 22f * density
             val innerRadius = 6f * density
             val itemGapPx = (2f * density).toInt()
