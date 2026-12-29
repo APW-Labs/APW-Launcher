@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ose_expressive_pill"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/qsb_default_widget_height"
+    android:background="@drawable/bg_ose_default"
+    android:backgroundTint="@color/materialColorSurfaceContainerHigh"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp">
+
+    <ImageButton
+        android:id="@+id/ose_search_icon"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/abandoned_search"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_qsb_google_g" />
+
+    <View
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+
+    <ImageButton
+        android:id="@+id/ose_ai_button"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/abandoned_search"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_sparkle" />
+
+    <ImageButton
+        android:id="@+id/ose_mic_button"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/abandoned_search"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_qsb_mic" />
+
+    <ImageButton
+        android:id="@+id/ose_lens_button"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/abandoned_search"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_qsb_lens" />
+
+</LinearLayout>

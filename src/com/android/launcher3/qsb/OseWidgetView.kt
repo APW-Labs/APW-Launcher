@@ -22,11 +22,17 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
 import android.os.Process.myUserHandle
+import android.speech.RecognizerIntent
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.ImageButton
 import android.widget.RemoteViews
 import androidx.annotation.VisibleForTesting
 import androidx.core.view.setPadding
@@ -99,9 +105,9 @@ constructor(
 
         setAppWidget(INVALID_APPWIDGET_ID, oseWidgetManager.providerInfo.value)
         val views = oseWidgetManager.views.value
-        if (appWidgetInfo != null || views != null) {
+        if (views != null) {
             updateAppWidget(views)
-        } else if (appWidgetInfo == null) {
+        } else {
             switchToErrorView()
         }
         if (autoUpdateTag) {
@@ -112,66 +118,99 @@ constructor(
 
     @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
     public override fun getErrorView(): View {
-        val view = inflate(context, R.layout.ose_default_bubbletext_layout, null) as BubbleTextView
-        val appsStore = activityContext.activityComponent.appsStore
-        val updateListener = AllAppsStore.OnUpdateListener {
-            val oseInfo = oseManager.oseInfo.value
-            val osePkg: String? =
-                when {
-                    oseInfo.isOseConfigured -> oseInfo.pkg
-                    else -> null
-                }
-            val appInfo =
-                osePkg
-                    ?.let {
-                        appsStore.getApp(
-                            ComponentKey(ComponentName(osePkg, ""), myUserHandle()),
-                            AppInfo.PACKAGE_KEY_COMPARATOR,
-                        )
-                    }
-                    ?.clone()
+        val pill = inflate(context, R.layout.ose_expressive_search_bar, null)
+        val searchIcon = pill.findViewById<ImageButton>(R.id.ose_search_icon)
+        val aiButton = pill.findViewById<ImageButton>(R.id.ose_ai_button)
+        val micButton = pill.findViewById<ImageButton>(R.id.ose_mic_button)
+        val lensButton = pill.findViewById<ImageButton>(R.id.ose_lens_button)
 
-            if (appInfo == null) {
-                view.tag = null
-                view.applyIconAndLabel(
-                    context.getDrawable(R.drawable.ic_allapps_search)!!.mutate().apply {
-                        setTint(context.getColor(R.color.materialColorOnSurface))
-                    },
-                    "",
-                    null,
-                )
-                // Since we don't have a valid appInfo, just open the search engine selection page
-                // using RoleManager config intent
-                view.setOnClickIntent(
-                    roleApi.getRoleConfigIntent() ?: Intent(Intent.ACTION_WEB_SEARCH)
-                )
+        val isNightMode =
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        val (pillColor, iconTint) =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (isNightMode) {
+                    context.getColor(android.R.color.system_accent2_800) to
+                        context.getColor(android.R.color.system_accent2_100)
+                } else {
+                    context.getColor(android.R.color.system_accent2_50) to
+                        context.getColor(android.R.color.system_accent2_900)
+                }
             } else {
-                appInfo.title = ""
-                view.applyFromApplicationInfo(appInfo)
-                view.setOnClickIntent(
-                    when {
-                        // Launch search intent.
-                        oseInfo.supportsSearchIntent ->
-                            Intent(Intent.ACTION_SEARCH).setPackage(appInfo.targetPackage)
-                        // Launch main activity
-                        else -> appInfo.intent
-                    }
-                )
+                context.getColor(R.color.materialColorSurfaceContainerHigh) to
+                    context.getColor(R.color.materialColorOnSurface)
+            }
+
+        val translucentPillColor =
+            android.graphics.Color.argb(
+                222,
+                android.graphics.Color.red(pillColor),
+                android.graphics.Color.green(pillColor),
+                android.graphics.Color.blue(pillColor),
+            )
+        pill.backgroundTintList = ColorStateList.valueOf(translucentPillColor)
+        val iconTintList = ColorStateList.valueOf(iconTint)
+        searchIcon.imageTintList = iconTintList
+        aiButton.imageTintList = iconTintList
+        micButton.imageTintList = iconTintList
+        lensButton.imageTintList = iconTintList
+
+        val resolveSearchIntent = {
+            val oseInfo = oseManager.oseInfo.value
+            val osePkg = if (oseInfo.isOseConfigured) oseInfo.pkg else null
+            when {
+                osePkg != null && oseInfo.supportsSearchIntent ->
+                    Intent(Intent.ACTION_SEARCH).setPackage(osePkg)
+                osePkg != null ->
+                    context.packageManager.getLaunchIntentForPackage(osePkg)
+                        ?: Intent(Intent.ACTION_WEB_SEARCH)
+                else -> roleApi.getRoleConfigIntent() ?: Intent(Intent.ACTION_WEB_SEARCH)
             }
         }
 
-        updateListener.onAppsUpdated()
-        view.registerLifecycleTask {
-            appsStore.addUpdateListener(updateListener)
-            SafeCloseable { appsStore.removeUpdateListener(updateListener) }
+        val launchSafely: (View, Intent) -> Unit = { view, intent ->
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            activityContext.startActivitySafely(view, intent, tag as? ItemInfo)
         }
-        view.registerLifecycleTask {
-            oseManager.oseInfo.forEach(
-                activityContext.uiExecutor,
-                skip(1) { updateListener.onAppsUpdated() },
-            )
+
+        val openSearch = View.OnClickListener { v -> launchSafely(v, resolveSearchIntent()) }
+        pill.setOnClickListener(openSearch)
+        searchIcon.setOnClickListener(openSearch)
+
+        aiButton.setOnClickListener { v ->
+            val aiIntent =
+                Intent(Intent.ACTION_WEB_SEARCH).apply {
+                    setPackage(GOOGLE_SEARCH_PACKAGE)
+                }
+            if (aiIntent.resolveActivity(context.packageManager) != null) {
+                launchSafely(v, aiIntent)
+            } else {
+                launchSafely(v, resolveSearchIntent())
+            }
         }
-        return view
+
+        micButton.setOnClickListener { v ->
+            val voiceIntent = Intent(RecognizerIntent.ACTION_WEB_SEARCH)
+            if (voiceIntent.resolveActivity(context.packageManager) != null) {
+                launchSafely(v, voiceIntent)
+            } else {
+                launchSafely(v, resolveSearchIntent())
+            }
+        }
+
+        lensButton.setOnClickListener { v ->
+            val lensUriIntent = Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens"))
+            val lensPkgIntent = context.packageManager.getLaunchIntentForPackage(GOOGLE_LENS_PACKAGE)
+            val targetIntent =
+                when {
+                    lensUriIntent.resolveActivity(context.packageManager) != null -> lensUriIntent
+                    lensPkgIntent != null -> lensPkgIntent
+                    else -> resolveSearchIntent()
+                }
+            launchSafely(v, targetIntent)
+        }
+
+        return pill
     }
 
     private fun View.setOnClickIntent(intent: Intent) = setOnClickListener {
@@ -204,6 +243,8 @@ constructor(
 
     companion object {
         private const val TAG = "OseWidgetView"
+        private const val GOOGLE_SEARCH_PACKAGE = "com.google.android.googlequicksearchbox"
+        private const val GOOGLE_LENS_PACKAGE = "com.google.ar.lens"
 
         private val STABLE_ID = Object()
 
