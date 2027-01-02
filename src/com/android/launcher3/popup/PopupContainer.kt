@@ -151,7 +151,8 @@ open class PopupContainer<T : ActivityContext>(
             systemShortcutsCount = systemShortcuts.size
             systemShortcutContainer = inflateAndAdd(R.layout.system_shortcut_rows_container, this)
             systemShortcuts.forEach { systemShortcut ->
-                val view: DeepShortcutView = inflateAndAdd(R.layout.system_shortcut, systemShortcutContainer)
+                val view: DeepShortcutView =
+                    inflateAndAdd(R.layout.system_shortcut, systemShortcutContainer)
                 view.iconView.setBackgroundResource(systemShortcut.iconResId)
                 view.bubbleText.text = systemShortcut.label.getText(context)
                 view.tag = systemShortcut
@@ -186,7 +187,7 @@ open class PopupContainer<T : ActivityContext>(
 
             val isNightMode =
                 (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                    Configuration.UI_MODE_NIGHT_YES
+                        Configuration.UI_MODE_NIGHT_YES
             val cardColor = if (isNightMode) Color.BLACK else Color.WHITE
             val textColor = if (isNightMode) Color.WHITE else Color.rgb(28, 27, 31)
             val rippleColor =
@@ -220,9 +221,9 @@ open class PopupContainer<T : ActivityContext>(
                             orientation = LinearLayout.VERTICAL
                             layoutParams =
                                 LinearLayout.LayoutParams(
-                                        cardWidthPx,
-                                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                                    )
+                                    cardWidthPx,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                )
                                     .apply { bottomMargin = if (isLast) 0 else itemGapPx }
                             background =
                                 GradientDrawable().apply {
@@ -403,10 +404,10 @@ open class PopupContainer<T : ActivityContext>(
                         val weight = if (isActive) 1.85f else 1f
                         layoutParams =
                             LinearLayout.LayoutParams(
-                                    0,
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                    weight,
-                                )
+                                0,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                weight,
+                            )
                                 .apply { if (idx < items.lastIndex && idx < 3) marginEnd = tileGap }
                         outlineProvider =
                             object : ViewOutlineProvider() {
@@ -415,10 +416,17 @@ open class PopupContainer<T : ActivityContext>(
                                 }
                             }
                         clipToOutline = true
+                        contentDescription =
+                            context.getString(R.string.styles_wallpaper_button_text) +
+                                    " ${idx + 1}"
+                        isSelected = isActive
                         setOnClickListener {
                             val applied =
                                 !isActive &&
-                                    RecentWallpapersLoader.tryApplyRecentWallpaper(context, item)
+                                        RecentWallpapersLoader.tryApplyRecentWallpaper(
+                                            context,
+                                            item
+                                        )
                             if (applied) {
                                 close(true)
                             } else {
@@ -524,6 +532,7 @@ open class PopupContainer<T : ActivityContext>(
                                 is SystemShortcutClickEvent -> {
                                     clickedItem.item.popupAction()
                                 }
+
                                 is DeepShortcutClickEvent -> {
                                     (clickedItem.item as? WorkspaceItemInfo)?.let {
                                         onDeepShortcutClick(it, clickedItem.iconBounds)
@@ -592,7 +601,22 @@ open class PopupContainer<T : ActivityContext>(
     }
 
     override fun getAccessibilityInitialFocusView(): View {
-        return systemShortcutContainer?.getChildAt(0) ?: super.getAccessibilityInitialFocusView()
+        return systemShortcutContainer?.let { findFirstClickable(it) }
+            ?: super.getAccessibilityInitialFocusView()
+    }
+
+    private fun findFirstClickable(view: View): View? {
+        if (view.visibility != VISIBLE) return null
+        if (view.isClickable) return view
+
+        val group = view as? ViewGroup ?: return null
+
+        for (i in 0 until group.childCount) {
+            findFirstClickable(group.getChildAt(i))?.let {
+                return it
+            }
+        }
+        return null
     }
 
     @CallSuper
@@ -627,7 +651,7 @@ open class PopupContainer<T : ActivityContext>(
         val iconHeight = iconViewController?.getIconHeight()
         outPos.bottom =
             outPos.top +
-                if (iconHeight != null && iconHeight > 0) iconHeight else originalView.height
+                    if (iconHeight != null && iconHeight > 0) iconHeight else originalView.height
     }
 
     override fun isOfType(type: Int): Boolean {
@@ -774,10 +798,10 @@ open class PopupContainer<T : ActivityContext>(
         ): PopupContainer<ActivityContext>? {
             if (items.isEmpty()) return null
             return create<ActivityContext>(
-                    activity.asContext(),
-                    view,
-                    view.tag as? ItemInfo ?: ItemInfo().apply { itemType = ITEM_TYPE_CUSTOM_VIEW },
-                )
+                activity.asContext(),
+                view,
+                view.tag as? ItemInfo ?: ItemInfo().apply { itemType = ITEM_TYPE_CUSTOM_VIEW },
+            )
                 .apply {
                     fixedDragLayerPos = popupPos
                     showForSystemShortcuts(items, activity, view, groupedCards)
