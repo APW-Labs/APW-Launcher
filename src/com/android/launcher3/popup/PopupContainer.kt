@@ -142,9 +142,31 @@ open class PopupContainer<T : ActivityContext>(
         systemShortcuts: List<PopupData>,
         activityContext: ActivityContext,
         itemView: View,
+        groupedCards: Boolean = false
     ) {
         if (Flags.expandableLongPressMenu()) {
             showPopupData(systemShortcuts)
+        } else if (!groupedCards) {
+            // Anchored menu for widgets, QSB, accessibility actions and extra home items.
+            systemShortcutsCount = systemShortcuts.size
+            systemShortcutContainer = inflateAndAdd(R.layout.system_shortcut_rows_container, this)
+            systemShortcuts.forEach { systemShortcut ->
+                val view: DeepShortcutView = inflateAndAdd(R.layout.system_shortcut, systemShortcutContainer)
+                view.iconView.setBackgroundResource(systemShortcut.iconResId)
+                view.bubbleText.text = systemShortcut.label.getText(context)
+                view.tag = systemShortcut
+
+                view.setOnClickListener {
+                    if (systemShortcut.eventId != IGNORE) {
+                        activityContext.statsLogManager
+                            .logger()
+                            .withItemInfo(itemInfo)
+                            .log(systemShortcut.eventId)
+                    }
+                    systemShortcut.popupAction.invoke(activityContext, itemInfo, itemView)
+                }
+            }
+            show()
         } else {
             systemShortcutsCount = systemShortcuts.size
             val container = inflateAndAdd<ViewGroup>(R.layout.system_shortcut_rows_container, this)
@@ -748,6 +770,7 @@ open class PopupContainer<T : ActivityContext>(
             view: View,
             items: List<PopupData>,
             popupPos: Rect? = null,
+            groupedCards: Boolean = false
         ): PopupContainer<ActivityContext>? {
             if (items.isEmpty()) return null
             return create<ActivityContext>(
@@ -757,7 +780,7 @@ open class PopupContainer<T : ActivityContext>(
                 )
                 .apply {
                     fixedDragLayerPos = popupPos
-                    showForSystemShortcuts(items, activity, view)
+                    showForSystemShortcuts(items, activity, view, groupedCards)
                 }
         }
     }
