@@ -26,7 +26,9 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.os.Build
 import android.os.Trace
+import androidx.core.graphics.Insets
 import android.transition.Fade
 import android.transition.TransitionManager
 import android.view.Gravity
@@ -40,6 +42,8 @@ import android.widget.LinearLayout
 import androidx.annotation.CallSuper
 import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget.DragObject
@@ -267,6 +271,7 @@ open class PopupContainer<T : ActivityContext>(
                     // Populate ONLY with real recent wallpaper bitmaps (never fake color boxes).
                     RecentWallpapersLoader.loadAsync(context) { items ->
                         if (!isAttachedToWindow || items.isEmpty()) return@loadAsync
+                        if (!hasRoomForWallpaperStrip()) return@loadAsync
                         val strip =
                             buildRealWallpaperStrip(
                                 items = items,
@@ -281,7 +286,10 @@ open class PopupContainer<T : ActivityContext>(
                         TransitionManager.beginDelayedTransition(headerCard, Fade())
                         thumbnailSlot.visibility = VISIBLE
                         // Re-center popup after height grows.
-                        post { centerHorizontallyInDragLayer() }
+                        post {
+                            centerHorizontallyInDragLayer()
+                            keepAboveBottomInset()
+                        }
                     }
                 } else {
                     val view =
@@ -304,9 +312,31 @@ open class PopupContainer<T : ActivityContext>(
                 }
             }
             show()
-            post { centerHorizontallyInDragLayer() }
+            post {
+                centerHorizontallyInDragLayer()
+                keepAboveBottomInset()
+            }
         }
     }
+
+    private fun hasRoomForWallpaperStrip(): Boolean {
+        val dl = parent as? View ?: return false
+        val stripHeight = (WALLPAPER_STRIP_HEIGHT_DP * resources.displayMetrics.density).toInt()
+        val insets = systemBarInsets()
+
+        return height + stripHeight <= dl.height - insets.top - insets.bottom
+    }
+
+    private fun keepAboveBottomInset() {
+        val dl = parent as? View ?: return
+        val insets = systemBarInsets()
+        val maxY = (dl.height - insets.bottom - height).toFloat()
+        y = y.coerceAtMost(maxY).coerceAtLeast(insets.top.toFloat())
+    }
+
+    private fun systemBarInsets(): Insets =
+        ViewCompat.getRootWindowInsets(this)?.getInsets(WindowInsetsCompat.Type.systemBars())
+            ?: Insets.NONE
 
     private fun inflateShortcutRow(
         systemShortcut: PopupData,
@@ -575,7 +605,9 @@ open class PopupContainer<T : ActivityContext>(
 
     @CallSuper
     override fun handleClose(animate: Boolean) {
-        Trace.beginAsyncSection("dismissPopupMenu", hashCode())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            Trace.beginAsyncSection("dismissPopupMenu", hashCode())
+        }
         super.handleClose(animate)
     }
 
@@ -590,7 +622,9 @@ open class PopupContainer<T : ActivityContext>(
             iconViewController?.setForceHideDot(false)
         }
         logEvent(mActivityContext.statsLogManager, itemInfo.itemType, PopupEvent.CLOSE)
-        Trace.endAsyncSection("dismissPopupMenu", hashCode())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            Trace.endAsyncSection("dismissPopupMenu", hashCode())
+        }
     }
 
     @CallSuper
@@ -740,6 +774,8 @@ open class PopupContainer<T : ActivityContext>(
         )
 
     companion object {
+        private const val WALLPAPER_STRIP_HEIGHT_DP = 148
+
         /** Returns a PopupContainer which is already open or null */
         @JvmStatic
         fun getOpen(context: ActivityContext): PopupContainer<*>? =
